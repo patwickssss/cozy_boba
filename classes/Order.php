@@ -1,13 +1,15 @@
 <?php
 // ── Order Class ──────────────────────────────────────────────
-class Order {
+class Order
+{
     private string $invoiceNo;
     private string $customerName;
     private array  $items = [];
     private float  $grandTotal = 0;
     private string $createdAt;
 
-    public function __construct(string $invoiceNo, string $customerName) {
+    public function __construct(string $invoiceNo, string $customerName)
+    {
         $this->invoiceNo    = $invoiceNo;
         $this->customerName = $customerName;
         $this->createdAt    = date('Y-m-d H:i:s');
@@ -15,14 +17,16 @@ class Order {
 
     public function __destruct() {}
 
-    public function addItem(array $item): void {
+    public function addItem(array $item): void
+    {
         $itemTotal = ((float)$item['unit_price'] * (int)$item['quantity']);
         $item['item_total'] = $itemTotal;
         $this->items[]      = $item;
         $this->grandTotal  += $itemTotal;
     }
 
-    public function computeTotal(): float {
+    public function computeTotal(): float
+    {
         $total = 0;
         foreach ($this->items as $item) {
             $total += (float)$item['item_total'];
@@ -30,13 +34,29 @@ class Order {
         return $total;
     }
 
-    public function getInvoiceNo(): string    { return $this->invoiceNo; }
-    public function getCustomerName(): string { return $this->customerName; }
-    public function getItems(): array         { return $this->items; }
-    public function getGrandTotal(): float    { return $this->computeTotal(); }
-    public function getCreatedAt(): string    { return $this->createdAt; }
+    public function getInvoiceNo(): string
+    {
+        return $this->invoiceNo;
+    }
+    public function getCustomerName(): string
+    {
+        return $this->customerName;
+    }
+    public function getItems(): array
+    {
+        return $this->items;
+    }
+    public function getGrandTotal(): float
+    {
+        return $this->computeTotal();
+    }
+    public function getCreatedAt(): string
+    {
+        return $this->createdAt;
+    }
 
-    public function getItemsSummary(): string {
+    public function getItemsSummary(): string
+    {
         $parts = [];
         foreach ($this->items as $item) {
             $parts[] = $item['quantity'] . 'x ' . $item['item_name'];
@@ -48,13 +68,14 @@ class Order {
      * Returns the ingredient requirements for a given item.
      * Each entry: [ 'ingredient' => string, 'amount' => float ]
      */
-    private function getIngredientRequirements(string $category, string $itemName, string $toppings, string $addons, int $qty): array {
+    private function getIngredientRequirements(string $category, string $itemName, string $toppings, string $addons, int $qty): array
+    {
         $reqs = [];
         $cat  = strtolower($category);
 
         if ($cat === 'milk tea') {
             $reqs[] = ['ingredient' => 'Fresh Milk',    'amount' => $qty];
-            $reqs[] = ['ingredient' => 'Black Tea Base','amount' => $qty];
+            $reqs[] = ['ingredient' => 'Black Tea Base', 'amount' => $qty];
             $reqs[] = ['ingredient' => 'Sugar',         'amount' => $qty * 0.1];
             $reqs[] = ['ingredient' => 'Ice',           'amount' => $qty * 0.2];
 
@@ -63,7 +84,7 @@ class Order {
             if (str_contains($lower, 'matcha'))         $reqs[] = ['ingredient' => 'Matcha Powder',     'amount' => $qty * 5];
             if (str_contains($lower, 'taro'))           $reqs[] = ['ingredient' => 'Taro Powder',       'amount' => $qty * 5];
             if (str_contains($lower, 'chocolate') || str_contains($lower, 'mocha'))
-                                                        $reqs[] = ['ingredient' => 'Chocolate Syrup',   'amount' => $qty * 0.1];
+                $reqs[] = ['ingredient' => 'Chocolate Syrup',   'amount' => $qty * 0.1];
             if (str_contains($lower, 'strawberry'))     $reqs[] = ['ingredient' => 'Strawberry Syrup',  'amount' => $qty * 0.1];
             if (str_contains($lower, 'mango'))          $reqs[] = ['ingredient' => 'Mango Puree',       'amount' => $qty * 0.1];
             if (str_contains($lower, 'salted caramel')) $reqs[] = ['ingredient' => 'Caramel Syrup',     'amount' => $qty * 0.1];
@@ -71,7 +92,7 @@ class Order {
         } elseif ($cat === 'pizza') {
             $reqs[] = ['ingredient' => 'Pizza Dough',      'amount' => $qty];
             $reqs[] = ['ingredient' => 'Pizza Sauce',      'amount' => $qty * 0.1];
-            $reqs[] = ['ingredient' => 'Mozzarella Cheese','amount' => $qty * 0.15];
+            $reqs[] = ['ingredient' => 'Mozzarella Cheese', 'amount' => $qty * 0.15];
         } elseif ($cat === 'nachos') {
             $reqs[] = ['ingredient' => 'Tortilla Chips',     'amount' => $qty];
             $reqs[] = ['ingredient' => 'Nacho Cheese Sauce', 'amount' => $qty * 0.5];
@@ -98,7 +119,8 @@ class Order {
      * are available in sufficient stock. Returns an array of shortage messages
      * (empty array = all good).
      */
-    public function checkIngredients(mysqli $conn): array {
+    public function checkIngredients(mysqli $conn): array
+    {
         // Aggregate total requirements across all items
         $needed = [];
         foreach ($this->items as $item) {
@@ -124,13 +146,14 @@ class Order {
             $unit  = $row ? $row['unit'] : '';
             if ($stock < $required) {
                 $shortages[] = "<strong>{$ingredient}</strong>: need " . number_format($required, 2)
-                            . " {$unit}, only " . number_format($stock, 2) . " {$unit} in stock.";
+                    . " {$unit}, only " . number_format($stock, 2) . " {$unit} in stock.";
             }
         }
         return $shortages;
     }
 
-    public function saveToQueue(mysqli $conn): bool {
+    public function saveToQueue(mysqli $conn): bool
+    {
         $inv  = esc($conn, $this->invoiceNo);
         $name = esc($conn, $this->customerName);
 
@@ -161,7 +184,8 @@ class Order {
         return true;
     }
 
-    private function deductInventory(mysqli $conn): void {
+    private function deductInventory(mysqli $conn): void
+    {
         foreach ($this->items as $item) {
             $qty = (int)$item['quantity'];
             $cat = strtolower($item['category'] ?? '');

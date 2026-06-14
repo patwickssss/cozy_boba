@@ -19,7 +19,8 @@ mysqli_set_charset($conn, 'utf8mb4');
 // ── Helper: Auto-generate Invoice Number ─────────────────────
 // Checks BOTH orders_temp and order_logs so the counter never
 // resets when orders are archived or the page is refreshed.
-function generateInvoice(mysqli $conn): string {
+function generateInvoice(mysqli $conn): string
+{
     $prefix  = 'CB-' . date('Ymd') . '-';
     $escaped = mysqli_real_escape_string($conn, $prefix);
 
@@ -45,6 +46,7 @@ function generateInvoice(mysqli $conn): string {
 }
 
 // ── Helper: Escape string safely ─────────────────────────────
-function esc(mysqli $conn, string $val): string {
+function esc(mysqli $conn, string $val): string
+{
     return mysqli_real_escape_string($conn, trim($val));
 }

@@ -1,15 +1,18 @@
 <?php
 // ── Queue Class ──────────────────────────────────────────────
-class Queue {
+class Queue
+{
     private mysqli $conn;
 
-    public function __construct(mysqli $conn) {
+    public function __construct(mysqli $conn)
+    {
         $this->conn = $conn;
     }
 
     public function __destruct() {}
 
-    public function getAll(): array {
+    public function getAll(): array
+    {
         $res  = mysqli_query($this->conn, "SELECT * FROM orders_temp ORDER BY created_at ASC");
         $rows = [];
         while ($row = mysqli_fetch_assoc($res)) {
@@ -21,7 +24,8 @@ class Queue {
         return $rows;
     }
 
-    public function getItemsForInvoice(string $invoiceNo): array {
+    public function getItemsForInvoice(string $invoiceNo): array
+    {
         $inv  = esc($this->conn, $invoiceNo);
         $res  = mysqli_query($this->conn, "SELECT * FROM order_items WHERE invoice_no = '$inv'");
         $rows = [];
@@ -29,18 +33,21 @@ class Queue {
         return $rows;
     }
 
-    public function updateStatus(string $invoiceNo, string $status): bool {
+    public function updateStatus(string $invoiceNo, string $status): bool
+    {
         $allowed = ['Pending', 'Making', 'Ready', 'Served', 'Cancelled'];
         if (!in_array($status, $allowed, true)) return false;
 
         $inv = esc($this->conn, $invoiceNo);
         $st  = esc($this->conn, $status);
-        return (bool)mysqli_query($this->conn,
+        return (bool)mysqli_query(
+            $this->conn,
             "UPDATE orders_temp SET status='$st' WHERE invoice_no='$inv'"
         );
     }
 
-    public function archiveToLog(string $invoiceNo, string $finalStatus): bool {
+    public function archiveToLog(string $invoiceNo, string $finalStatus): bool
+    {
         $inv  = esc($this->conn, $invoiceNo);
         $fs   = esc($this->conn, $finalStatus);
 
@@ -70,12 +77,14 @@ class Queue {
         if (!mysqli_query($this->conn, $sql)) return false;
 
         // Remove from queue
-        return (bool)mysqli_query($this->conn,
+        return (bool)mysqli_query(
+            $this->conn,
             "DELETE FROM orders_temp WHERE invoice_no='$inv'"
         );
     }
 
-    public function getStatusCounts(): array {
+    public function getStatusCounts(): array
+    {
         $res    = mysqli_query($this->conn, "SELECT status, COUNT(*) as cnt FROM orders_temp GROUP BY status");
         $counts = ['Pending' => 0, 'Making' => 0, 'Ready' => 0, 'Served' => 0, 'Cancelled' => 0];
         while ($r = mysqli_fetch_assoc($res)) {
